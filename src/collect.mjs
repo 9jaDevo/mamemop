@@ -58,11 +58,11 @@ export function repoRoots() {
 }
 const list = dir => { try { return fs.readdirSync(dir).filter(n => n !== '.DS_Store') } catch { return [] } }
 const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value)
-function readJson(file) {
+function readJson(file, fallback = {}) {
   try {
     const value = JSON.parse(fs.readFileSync(file, 'utf8'))
     return isRecord(value) ? value : {}
-  } catch { return {} }
+  } catch { return fallback }
 }
 const run = (cmd, args, opt = {}) => {
   try { return execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 28, ...opt }) } catch (e) { return e.stdout || '' }
@@ -74,12 +74,46 @@ const dirSize = p => exists(p) ? parseInt(run('du', ['-sk', p]).split(/\s/)[0] |
 const progress = text => process.stderr.write(`  ${text}\n`)
 
 const CACHE = path.join(os.tmpdir(), 'mamemop-cache')
-fs.mkdirSync(CACHE, { recursive: true, mode: 0o700 })
+function safeCacheFile(stat) {
+  return stat.isFile() && stat.uid === process.getuid() && stat.nlink === 1
+}
+function withCacheFile(file, write, use) {
+  try {
+    let dir = fs.lstatSync(CACHE, { throwIfNoEntry: false })
+    if (!dir && write) {
+      fs.mkdirSync(CACHE, { mode: 0o700 })
+      dir = fs.lstatSync(CACHE)
+    }
+    if (!dir?.isDirectory() || dir.uid !== process.getuid() || (dir.mode & 0o022)) return null
+    const entry = fs.lstatSync(file, { throwIfNoEntry: false })
+    if (entry ? !safeCacheFile(entry) : !write) return null
+
+    // Recheck the opened file before reading or truncating it.
+    const { O_RDONLY, O_WRONLY, O_CREAT, O_NOFOLLOW, O_NONBLOCK } = fs.constants
+    const flags = write ? O_WRONLY | O_CREAT : O_RDONLY
+    const fd = fs.openSync(file, flags | O_NOFOLLOW | O_NONBLOCK, 0o600)
+    try {
+      const stat = fs.fstatSync(fd)
+      return safeCacheFile(stat) ? use(fd, stat) : null
+    } finally { fs.closeSync(fd) }
+  } catch { return null }
+}
+function readCache(file, maxAge = Infinity) {
+  return withCacheFile(file, false, (fd, stat) =>
+    Date.now() - stat.mtimeMs < maxAge ? readJson(fd, null) : null)
+}
+function writeCache(file, value) {
+  withCacheFile(file, true, fd => {
+    fs.ftruncateSync(fd)
+    fs.writeFileSync(fd, JSON.stringify(value))
+  })
+}
 function cached(name, hours, compute) {
   const file = path.join(CACHE, name + '.json')
-  if (exists(file) && Date.now() - fs.statSync(file).mtimeMs < hours * 3600e3) return readJson(file)
+  const hit = readCache(file, hours * 3600e3)
+  if (hit) return hit
   const value = compute()
-  fs.writeFileSync(file, JSON.stringify(value))
+  writeCache(file, value)
   return value
 }
 /** Cache name for transcript usage, keyed by the resolved CLAUDE_CONFIG_DIR. The default profile keeps usage.json. */
@@ -379,7 +413,7 @@ function askAgents() { // launches each agent once; costs tokens
     const names = parseAnswer(r.stdout || '')
     answers[agent.name] = names ? { at: day(Date.now()), skills: names } : { skills: null, reason: 'no parsable answer' }
   }
-  fs.writeFileSync(path.join(CACHE, 'ask.json'), JSON.stringify(answers))
+  writeCache(path.join(CACHE, 'ask.json'), answers)
   return answers
 }
 
@@ -401,7 +435,7 @@ function probeCodex() {
   const text = r.status === 0 && !r.error ? r.stdout : ''
   const skills = parseCodexSkills(text)
   if (!skills.length) return { how: 'failed', reason: 'no parsable answer', skills: null }
-  try { fs.writeFileSync(nativeFile, JSON.stringify({ checkedAt: Date.now(), skills })) } catch { /* still usable in this process */ }
+  writeCache(nativeFile, { checkedAt: Date.now(), skills })
   return { how: 'native', skills }
 }
 
@@ -412,17 +446,14 @@ function codexNative(ask) {
     return probes.get(key)
   }
   // Match the TUI's 24-hour cache, including older entries without checkedAt.
-  const stat = fs.statSync(nativeFile, { throwIfNoEntry: false })
-  if (stat && Date.now() - stat.mtimeMs <= 24 * 3600e3) {
-    const skills = readJson(nativeFile)?.skills
-    if (Array.isArray(skills)) return { how: 'native', skills: skills.filter(safeCodexSkill) }
-  }
+  const skills = readCache(nativeFile, 24 * 3600e3)?.skills
+  if (Array.isArray(skills)) return { how: 'native', skills: skills.filter(safeCodexSkill) }
   return null
 }
 
 // how: 'native' (read without a model) | 'asked' (the agent answered) | 'failed' | null (never asked)
 function agentsLoaded(ask) {
-  const answers = ask ? askAgents() : readJson(path.join(CACHE, 'ask.json'))
+  const answers = ask ? askAgents() : readCache(path.join(CACHE, 'ask.json')) ?? {}
   return AGENTS.map(agent => {
     if (agent.id === 'codex') return { ...agent, how: null, skills: null, ...codexNative(ask) }
     const answer = answers[agent.name]
