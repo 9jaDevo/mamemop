@@ -287,6 +287,7 @@ const none = () => note('none')
 // mutate.mjs throws plain Errors; a CLI user should see one line, not a stack.
 const guard = fn => { try { return fn() } catch (e) { if (e instanceof CliError) throw e; return fail(e.message) } }
 const BACKUP_ROOT = path.join(os.homedir(), '.mamemop-backups')
+export const CONFIG_SCOPE_NOTE = 'CLAUDE_CONFIG_DIR, CODEX_HOME and PI_CODING_AGENT_DIR are respected for read-only inspection and credential protection; clean, fix and backup ignore them and use the default ~/.claude, ~/.codex and ~/.pi/agent folders.'
 
 // ---- status ----
 const statusDetail = text => text.replace(/(\d+) (leaked )?bytes/g, (_, n, leaked) => human(+n) + (leaked ? ' leaked' : '')).replace(/\d{4,}/g, n => num(n))
@@ -817,7 +818,7 @@ const planCommand = ({ name, summary, kinds, plan, what, applyHelp, sizes }) => 
   return {
     summary,
     flags: { apply: applyHelp },
-    notes: [`Dry-run by default: without --apply, mamemop ${name} only prints the plan and changes nothing.`, `--apply runs the selected actions (filters narrow them) after copying every touched file to ${tilde(BACKUP_ROOT)}/<id>.`, 'Undo with mamemop backup --restore <id> --apply.'],
+    notes: [`Dry-run by default: without --apply, mamemop ${name} only prints the plan and changes nothing.`, `--apply runs the selected actions (filters narrow them) after copying every touched file to ${tilde(BACKUP_ROOT)}/<id>.`, 'Undo with mamemop backup --restore <id> --apply.', CONFIG_SCOPE_NOTE],
     collect: () => guard(plan),
     columns: [
       { head: 'KIND', get: r => r.kind },
@@ -941,6 +942,7 @@ const backup = {
     'Dry-run by default: without --apply nothing is written or restored.',
     `Backups live in ${tilde(BACKUP_ROOT)}. Only rollback backups (written by clean --apply and fix --apply) can be restored.`,
     'Restoring (--restore --apply) overwrites current paths and does not take a new backup; only clean --apply and fix --apply save an automatic rollback backup first.',
+    CONFIG_SCOPE_NOTE,
   ],
   run: (args, opts) => opts.restore !== undefined ? backupRestore(opts) : opts.apply ? backupExport(opts) : backupOverview(opts),
 }
@@ -1032,7 +1034,7 @@ export const COMMANDS = {
       '↑ ↓ move, Enter or → opens, ← goes back, Tab and Shift+Tab switch tools, p shows this project or all of this Mac, / searches, q quits.',
       'Read-only until you confirm a change. f previews a fix, Enter or y applies it (Esc cancels), u undoes the last change.',
       'r refreshes and asks Codex what it loads; Codex is never started otherwise.',
-      't switches the theme and saves its name in ~/.config/mamemop/theme, or under XDG_CONFIG_HOME when that is set.',
+      't switches the theme and saves its name in ~/.config/mamemop/theme, or in $XDG_CONFIG_HOME/mamemop/theme when XDG_CONFIG_HOME is an absolute path.',
       `Themes: ${THEMES.join(', ')}.`,
       'The theme comes from --theme, then MAMEMOP_THEME, then the saved one, then bean.',
       'The icons come from --icons, then MAMEMOP_ICONS. Otherwise nerd in Ghostty, WezTerm, kitty and Orca outside tmux, screen and zellij, and plain elsewhere.',
