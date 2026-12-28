@@ -7,9 +7,10 @@
   <br><br>
   <p><b>A small bean with a mop for your AI coding agents.</b></p>
   <p>
-    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-57606a" alt="MIT License"></a>
-    <img src="https://img.shields.io/badge/node-%E2%89%A5%2020-57606a" alt="Node.js 20 or newer">
-    <img src="https://img.shields.io/badge/dependencies-0-57606a" alt="Zero dependencies">
+    <a href="https://www.npmjs.com/package/mamemop"><img src="https://img.shields.io/npm/v/mamemop?color=4f981a&amp;labelColor=14301a" alt="npm version"></a>
+    <img src="https://img.shields.io/badge/node-%E2%89%A5%2020-4f981a?labelColor=14301a" alt="Node.js 20 or newer">
+    <img src="https://img.shields.io/badge/os-macOS-4f981a?labelColor=14301a" alt="macOS">
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-4f981a?labelColor=14301a" alt="MIT License"></a>
   </p>
 </div>
 
