@@ -2,25 +2,25 @@
 <title id="t">mamemop tui: Skills, with a skill that is off selected</title>
 <desc id="d">The Skills screen of mamemop at 110 by 30. Above are tabs for All, Claude Code and Codex. On the left are the kinds of things, with Skills selected. In the middle are seven skills: a sprout marks the five that are on, a seed the two that are off. On the right is the selected skill, release-notes, with the settings file that turned it off for Claude Code and the one for Codex. Below that the bean mascot with its mop says Fast asleep. The footer has o to turn the skill on and d to delete it. Example data.</desc>
 <style>text{font:16px ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;white-space:pre}.b{font-weight:700}</style>
-<rect x=".5" y=".5" width="1083" height="661" rx="12" fill="#121812" stroke="#39513b"/>
-<circle cx="26" cy="24" r="5.5" fill="#39513b"/>
-<circle cx="46" cy="24" r="5.5" fill="#39513b"/>
-<circle cx="66" cy="24" r="5.5" fill="#39513b"/>
-<rect x="23.6" y="48" width="48" height="20" fill="#87d75f" shape-rendering="crispEdges"/>
-<rect x="81.2" y="48" width="124.8" height="20" fill="#1b261b" shape-rendering="crispEdges"/>
-<rect x="215.6" y="48" width="67.2" height="20" fill="#1b261b" shape-rendering="crispEdges"/>
-<rect x="14" y="68" width="1056" height="20" fill="#87d75f" shape-rendering="crispEdges"/>
-<rect x="14" y="88" width="240" height="60" fill="#1b261b" shape-rendering="crispEdges"/>
-<rect x="254" y="88" width="336" height="60" fill="#28392a" shape-rendering="crispEdges"/>
-<rect x="590" y="88" width="480" height="260" fill="#39513b" shape-rendering="crispEdges"/>
-<rect x="14" y="148" width="576" height="20" fill="#28392a" shape-rendering="crispEdges"/>
-<rect x="14" y="168" width="240" height="440" fill="#1b261b" shape-rendering="crispEdges"/>
-<rect x="254" y="168" width="336" height="180" fill="#28392a" shape-rendering="crispEdges"/>
-<rect x="254" y="348" width="9.6" height="40" fill="#87d75f" shape-rendering="crispEdges"/>
-<rect x="263.6" y="348" width="806.4" height="40" fill="#39513b" shape-rendering="crispEdges"/>
-<rect x="254" y="388" width="336" height="120" fill="#28392a" shape-rendering="crispEdges"/>
-<rect x="590" y="388" width="480" height="120" fill="#39513b" shape-rendering="crispEdges"/>
-<rect x="254" y="508" width="816" height="100" fill="#28392a" shape-rendering="crispEdges"/>
+<rect x=".5" y=".5" width="1083" height="661" rx="12" fill="#151515" stroke="#454545"/>
+<circle cx="26" cy="24" r="5.5" fill="#454545"/>
+<circle cx="46" cy="24" r="5.5" fill="#454545"/>
+<circle cx="66" cy="24" r="5.5" fill="#454545"/>
+<rect x="23.6" y="48" width="48" height="20" fill="#b1b1b1" shape-rendering="crispEdges"/>
+<rect x="81.2" y="48" width="124.8" height="20" fill="#202020" shape-rendering="crispEdges"/>
+<rect x="215.6" y="48" width="67.2" height="20" fill="#202020" shape-rendering="crispEdges"/>
+<rect x="14" y="68" width="1056" height="20" fill="#b1b1b1" shape-rendering="crispEdges"/>
+<rect x="14" y="88" width="240" height="60" fill="#202020" shape-rendering="crispEdges"/>
+<rect x="254" y="88" width="336" height="60" fill="#303030" shape-rendering="crispEdges"/>
+<rect x="590" y="88" width="480" height="260" fill="#454545" shape-rendering="crispEdges"/>
+<rect x="14" y="148" width="576" height="20" fill="#303030" shape-rendering="crispEdges"/>
+<rect x="14" y="168" width="240" height="440" fill="#202020" shape-rendering="crispEdges"/>
+<rect x="254" y="168" width="336" height="180" fill="#303030" shape-rendering="crispEdges"/>
+<rect x="254" y="348" width="9.6" height="40" fill="#b1b1b1" shape-rendering="crispEdges"/>
+<rect x="263.6" y="348" width="806.4" height="40" fill="#454545" shape-rendering="crispEdges"/>
+<rect x="254" y="388" width="336" height="120" fill="#303030" shape-rendering="crispEdges"/>
+<rect x="590" y="388" width="480" height="120" fill="#454545" shape-rendering="crispEdges"/>
+<rect x="254" y="508" width="816" height="100" fill="#303030" shape-rendering="crispEdges"/>
 <g id="bean" transform="translate(618.8 528) scale(3.75)" shape-rendering="crispEdges">
 <path fill="#d7875f" d="M11 0h1v1h-1zM11 1h1v1h-1zM11 2h1v1h-1zM12 3h1v1h-1zM12 4h1v1h-1zM12 5h1v1h-1zM13 6h1v1h-1zM13 7h1v1h-1z"/>
 <path fill="#d7ffaf" d="M1 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM1 4h1v1h-1zM3 5h1v1h-1zM2 6h1v1h-1z"/>
