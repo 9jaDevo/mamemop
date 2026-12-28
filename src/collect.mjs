@@ -871,13 +871,24 @@ export const collectApps = ({ cwd = process.cwd() } = {}) => ({ rows: appRows({ 
 // ---- things nobody uses any more ----
 export const SECRET_KEY = /KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL/i
 
+/** Disabled plugins without files on disk, counted per command to suggest. `clean` only edits ~/.claude/settings.json: not Codex, not another CLAUDE_CONFIG_DIR. */
+export function settingsOnlyPlugins(rows) {
+  const file = path.join(claudeConfigDir(HOME), 'settings.json')
+  const settings = realOf(file) === realOf(home('.claude/settings.json')) ? readJson(file).enabledPlugins || {} : {}
+  const cleanable = r => r.agent === 'claude-code' && settings[r.marketplace ? `${r.name}@${r.marketplace}` : r.name] === false
+  const found = rows.filter(r => !r.onDisk), n = found.filter(cleanable).length
+  return [{ n, hint: 'mamemop clean --kind disabled-plugin' }, { n: found.length - n, hint: 'mamemop plugins --disabled' }].filter(group => group.n)
+}
+
 export function collectUnused({ cwd = process.cwd() } = {}) {
   const skills = skillIndex(undefined, cwd), counts = usage(), rows = []
   if (counts) for (const s of skills) if (!counts[s.name]) rows.push({ kind: 'skill', name: s.name, source: s.source, path: s.path })
   for (const a of appRows({ cwd })) if (a.state !== 'installed') rows.push({ kind: 'app', name: a.app, state: a.state, dirs: a.dirs, size: a.size, hooks: a.hooks })
   const claudeSettingsFile = path.join(claudeConfigDir(HOME), 'settings.json')
   const settings = readJson(claudeSettingsFile)
-  for (const [plugin, enabled] of Object.entries(settings.enabledPlugins || {})) if (!enabled) rows.push({ kind: 'plugin', name: plugin, agent: 'claude-code' })
+  const installed = readJson(path.join(claudeConfigDir(HOME), 'plugins/installed_plugins.json')).plugins || {}
+  const onDisk = plugin => [installed[plugin]].flat().some(entry => !!entry?.installPath && exists(entry.installPath))
+  for (const [plugin, enabled] of Object.entries(settings.enabledPlugins || {})) if (!enabled) rows.push({ kind: 'plugin', name: plugin, agent: 'claude-code', onDisk: onDisk(plugin) })
   const codexConfigFile = path.join(codexHome(HOME), 'config.toml')
   const codexConfig = readTextSafe(codexConfigFile) ?? ''
   const projects = codexProjects(codexConfig)

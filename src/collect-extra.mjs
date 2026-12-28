@@ -7,7 +7,7 @@ import os from 'node:os'
 import path from 'node:path'
 import crypto from 'node:crypto'
 import { spawnSync } from 'node:child_process'
-import { tilde, AGENTS, collectSkills, collectHooks, collectApps, SECRET_KEY, repoRoots, findProject, projectTest, skillFrontmatter, collectSkillDirs, projectSkillDirs, projectPluginDirs, projectRootOf, projectCodexDirs, readText } from './collect.mjs'
+import { tilde, AGENTS, collectSkills, collectHooks, collectApps, SECRET_KEY, repoRoots, findProject, projectTest, skillFrontmatter, collectSkillDirs, projectSkillDirs, projectPluginDirs, projectRootOf, projectCodexDirs, readText, settingsOnlyPlugins } from './collect.mjs'
 import { isBlockedCredentialFile } from './redact.mjs'
 import { readMcp, codexProjects, parseTomlSections, tomlBool, tomlKeyNames, mcpSection } from './mcp.mjs'
 import { claudeConfigDir, codexHome, piAgentDir } from './config-roots.mjs'
@@ -1124,6 +1124,7 @@ export function collectStatus({ cwd = process.cwd() } = {}) {
   const unusedCount = unusedSkills + appsNonInstalled + claudeDisabledPlugins + deadProjects + claudeSecrets
   const enabledPlugins = plugins.rows.filter(p => p.enabled).length
   const disabledPlugins = plugins.totals.disabled
+  const disabledOnDisk = plugins.rows.filter(p => p.enabled === false && p.onDisk).length
   const dirtyWorktrees = worktrees.rows.filter(r => typeof r.dirtyCount === 'number' && r.dirtyCount > 0).length
   const appState = Object.fromEntries(appRows.map(a => [a.app, a.state]))
   const orphanHooks = hooks.rows.filter(h => h.by && (appState[h.by] || 'missing') !== 'installed').length
@@ -1173,14 +1174,15 @@ export function collectStatus({ cwd = process.cwd() } = {}) {
   if (worktrees.totals.prunable) push('warn', 'worktrees', `${worktrees.totals.prunable} worktree${worktrees.totals.prunable === 1 ? '' : 's'} can be pruned`, 'git worktree prune')
   if (worktrees.totals.missing) push('warn', 'worktrees', `${worktrees.totals.missing} worktree path${worktrees.totals.missing === 1 ? '' : 's'} missing`, 'mamemop worktrees --missing')
   if (deadProjects) push('warn', 'projects', `codex remembers ${deadProjects} project${deadProjects === 1 ? '' : 's'} that no longer exist`, 'mamemop unused --kind project')
-  if (disabledPlugins) push('warn', 'plugins', `${disabledPlugins} disabled plugin${disabledPlugins === 1 ? '' : 's'} still on disk`, 'mamemop plugins --disabled')
+  if (disabledOnDisk) push('warn', 'plugins', `${disabledOnDisk} disabled plugin${disabledOnDisk === 1 ? '' : 's'} still on disk`, 'mamemop plugins --disabled')
+  for (const { n, hint } of settingsOnlyPlugins(plugins.rows.filter(p => p.enabled === false))) push('info', 'plugins', `${n} disabled plugin${n === 1 ? '' : 's'} only listed in settings, no files on disk`, hint)
   if (appsNonInstalled) push('warn', 'apps', `${appsNonInstalled} app${appsNonInstalled === 1 ? '' : 's'} have folders or hooks but no app`, 'mamemop apps --state missing')
   if (unusedSkills) push('warn', 'skills', `${unusedSkills} of ${skills.rows.length} skills not used in Claude Code`, 'mamemop skills --unused')
 
   if (!findings.length) {
     push('ok', 'all', 'nothing to flag', '')
   } else {
-    const rank = { bad: 0, warn: 1, ok: 2 }
+    const rank = { bad: 0, warn: 1, info: 2, ok: 3 }
     findings.sort((a, b) => rank[a.level] - rank[b.level])
     findings.splice(12)
   }
