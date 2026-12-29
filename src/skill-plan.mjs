@@ -40,7 +40,7 @@ function contextOf({ action, scope, folder, who, real }, { home = os.homedir(), 
   // Where the chosen skill is, for these tools if they have it: a place in the other scope when it has none in this one, and then a skill of the same name here is not the one that was meant.
   const own = real ? places.filter(p => p.real === realOf(real)) : [], theirs = own.filter(p => who === 'both' || p.agent === who), chosen = theirs.length ? theirs : own
   const astray = chosen.some(p => p.scope === scope) ? null : chosen[0] ?? null
-  return named({ action, scope, known, astray, home, cwd: at, project, where, places, show, refuse, refuseFile, once }, folder)
+  return named({ action, scope, known, astray, stale: real && !own.length ? real : null, home, cwd: at, project, where, places, show, refuse, refuseFile, once }, folder)
 }
 /** The same for the skills with this folder name. */
 const named = (c, folder) => ({ ...c, folder, of: agent => c.places.filter(p => p.agent === agent && p.scope === c.scope && p.folder === folder) })
@@ -296,7 +296,7 @@ const hasCodex = home => !!codexCommand() || isThere(path.join(codexHome(home), 
 export function asksCodex(request, where = {}) {
   if (request.who === 'claude-code' || !codexCommand()) return false
   const c = contextOf(request, where)
-  if (c.astray) return false
+  if (c.stale || c.astray) return false
   if (request.action !== 'delete') return c.of('codex').length > 0
   try { return rulesFor(c).blocks.length > 0 } catch (err) { if (err instanceof Refusal) return false; throw err }
 }
@@ -314,6 +314,7 @@ function agentsFor(c, who) {
 export function planSkill(request, where = {}) {
   const c = contextOf(request, where), { action, scope, folder, refuse } = c
   try {
+    if (c.stale) refuse(c.stale, 'is no longer a skill here. Refresh the list before trying again')
     const agents = agentsFor(c, request.who), found = agents.filter(agent => c.of(agent).length)
     const inOtherScope = p => refuse(p.entry, scope === 'user' ? 'belongs to this project, not to all projects' : 'is there for all projects, and not a skill of this one', { elsewhere: true })
     if (found.length && c.astray) inOtherScope(c.astray)

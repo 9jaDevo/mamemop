@@ -269,6 +269,15 @@ for (const action of ['delete', 'off']) for (const who of ['both', 'claude-code'
     }, action, 'twin', { ...at(root), scope })
   }
 })
+for (const action of ['delete', 'off', 'on']) test(`a stale selected path is refused for ${action}, even with a same-named skill here`, t => {
+  const l = lab(t)
+  const selected = l.at('home/.claude/skills/twin')
+  l.skill('home/.claude/skills/twin')
+  l.skill('repo/.claude/skills/twin')
+  fs.rmSync(selected, { recursive: true })
+  if (action === 'on') l.write(LOCAL, over({ twin: 'off' }))
+  l.refused('home/.claude/skills/twin', /refresh/i, action, 'twin', { ...CC, ...REPO, real: selected })
+})
 test('a selected skill of the other scope is refused for a tool that does not have it too, and a link into this scope is no reason to', t => {
   const l = lab(t); l.skill('repo/.claude/skills/twin'); l.skill('home/.agents/skills/twin')
   assert.equal(l.refused('repo/.claude/skills/twin', /belongs to this project/, 'delete', 'twin', { ...CX, real: l.at('repo/.claude/skills/twin') }).elsewhere, true)
