@@ -331,6 +331,20 @@ export function skillFrontmatter(text) {
   return match ? { block: match[0], lines: match[1].split(/\r?\n/) } : { block: '', lines: [] }
 }
 
+// YAML comments start after separation whitespace, but quoted scalars and URL fragments can contain #.
+function scalarWithoutComment(value) {
+  const quote = value[0]
+  if (quote !== '"' && quote !== "'") return value.replace(/(?:^|\s)#.*$/, '').trimEnd()
+  for (let i = 1; i < value.length; i++) {
+    if (quote === '"' && value[i] === '\\') { i++; continue }
+    if (value[i] !== quote) continue
+    if (quote === "'" && value[i + 1] === "'") { i++; continue }
+    if (/^\s+#/.test(value.slice(i + 1))) return value.slice(0, i + 1)
+    break
+  }
+  return value
+}
+
 /** Frontmatter fields with single-line, quoted and block scalar (>, |) values. */
 export function parseFrontmatter(text) {
   const { block, lines } = skillFrontmatter(text)
@@ -338,7 +352,7 @@ export function parseFrontmatter(text) {
   for (let i = 0; i < lines.length; i++) {
     const kv = /^([A-Za-z0-9_-]+):\s*(.*)$/.exec(lines[i])
     if (!kv) continue
-    let value = kv[2].trim()
+    let value = scalarWithoutComment(kv[2].trim())
     if (/^[|>][+-]?$/.test(value)) {
       const folded = value.startsWith('>')
       const parts = []

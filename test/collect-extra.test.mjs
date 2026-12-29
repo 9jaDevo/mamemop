@@ -1584,6 +1584,25 @@ test('transcripts behind a linked projects folder are found and counted', t => {
   assert.equal(fx.json('skill', 'invoked', '--json').uses, 1)
 })
 
+test('skill frontmatter ignores scalar comments without hiding literal hashes', async () => {
+  const { parseFrontmatter } = await import(COLLECT)
+  const cases = [
+    ['"One: two" # InternalNote', 'One: two'],
+    ['>- # AnotherNote\n  Folded # literal\n  body', 'Folded # literal body'],
+    ['|- # InternalNote\n  Literal # hash\n  body', 'Literal # hash\nbody'],
+    ['"C# helper # literal" # InternalNote', 'C# helper # literal'],
+    ["'it''s # literal' # InternalNote", "it''s # literal"],
+    ['"quote \\"and # literal\\" here" # InternalNote', 'quote \\"and # literal\\" here'],
+    ['https://example.com/#fragment # InternalNote', 'https://example.com/#fragment'],
+    ["Don't remove hashes#here # InternalNote", "Don't remove hashes#here"],
+    ['# InternalNote', ''],
+  ]
+  for (const [value, expected] of cases) {
+    const { fields } = parseFrontmatter(`---\nname: demo\ndescription: ${value}\n---\nBody.\n`)
+    assert.equal(fields.description, expected, value)
+  }
+})
+
 test('skill descriptions are parsed from single-line, quoted and block frontmatter, shown in skill output and JSON, and matched case-insensitively by skills --grep', t => {
   const fx = usageFixture(t, 'skill-descriptions')
   const written = {
@@ -1592,6 +1611,7 @@ test('skill descriptions are parsed from single-line, quoted and block frontmatt
     'single-quoted': ["---\nname: single-quoted\ndescription: 'Quoted Single Text'\n---\nBody.\n", 'Quoted Single Text'],
     folded: ['---\nname: folded\ndescription: >\n  Folded line one\n  folded line two\n---\nBody.\n', 'Folded line one folded line two'],
     literal: ['---\nname: literal\ndescription: |\n  Literal line one\n  literal line two\n---\nBody.\n', 'Literal line one literal line two'],
+    'with-comment': ['---\nname: with-comment\ndescription: "Shown phrase" # hidden-note\n---\nBody.\n', 'Shown phrase'],
     missing: ['---\nname: missing\n---\nBody.\n', ''],
     'UpperCase-Skill': ['---\nname: UpperCase-Skill\ndescription: Plain lower text\n---\nBody.\n', 'Plain lower text'],
   }
@@ -1624,6 +1644,8 @@ test('skill descriptions are parsed from single-line, quoted and block frontmatt
   assert.deepEqual(grep('folded line'), ['folded'])
   assert.deepEqual(grep('literal line'), ['literal'])
   assert.deepEqual(grep('missing'), ['missing'])
+  assert.deepEqual(grep('shown phrase'), ['with-comment'])
+  assert.deepEqual(grep('hidden-note'), [])
   assert.match(fx.cli('skills', '--help'), /name or description contains text/)
 })
 
